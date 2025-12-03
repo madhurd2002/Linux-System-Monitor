@@ -3,6 +3,7 @@
 set -e
 
 LOG_FILE='/var/log/system_monitor.log'
+ALERT_EMAIL="madhur-dukhande"
 
 CPU_THRESHOLD=50
 MEM_THRESHOLD=50
@@ -12,8 +13,15 @@ log() {
    echo "$(date):$1" >> $LOG_FILE
 }
 
-send_alert() {
-    log "ALERT: $1"
+send_email_alert() {
+    local subject=$1
+    local message=$2
+
+    #log the alert
+    log "ALERT: $subject - $message"
+
+    #send email
+    echo "$message" | mail -s "$subject" "$ALERT_EMAIL"
 }
 
 cpu_usage=$(top -bn1 | grep '%Cpu(s)' | awk '{print 100 - $8}' | cut -d '.' -f1)
@@ -30,17 +38,17 @@ echo "--------------------------------------" >> $LOG_FILE
 
 # If CPU is High
 if [ $cpu_usage -gt $CPU_THRESHOLD ]; then
-    send_alert "CPU usage is high: ${cpu_usage}%"
+    send_email_alert "High CPU usage Alert" "CPU usage is high: ${cpu_usage}% on $(hostname) at $(date)"
 fi
 
 # If Memory is High
 if [ $mem_usage -gt $MEM_THRESHOLD ]; then
-    send_alert "Memory usage is high: ${mem_usage}%"
+    send_email_alert "High Memory usage Alert" "Memory usage is high: ${mem_usage}% on $(hostname) at $(date) "
 fi
 
 # If Disk is High
 if [ $disk_usage -gt $DISK_THRESHOLD ]; then
-    send_alert "Disk usage is high: ${disk_usage}%"
+    send_email_alert "High Disk Usage Alert" "Disk usage is high: ${disk_usage}% on $(hostname) at $(date) "
 fi
 
 
